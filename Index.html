@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Kasir Pro Plus</title>
+
+<style>
+body{font-family:Arial;background:#f2f2f2;padding:10px}
+.box{background:#fff;padding:15px;margin:10px 0;border-radius:10px}
+button{padding:10px;width:100%;margin:5px 0;border:none;border-radius:6px}
+.green{background:#28a745;color:#fff}
+.blue{background:#007bff;color:#fff}
+.red{background:#dc3545;color:#fff}
+table{width:100%;border-collapse:collapse}
+td,th{border:1px solid #ddd;padding:6px;text-align:center}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+<h2>KASIR PRO PLUS</h2>
+</div>
+
+<!-- TAMBAH BARANG -->
+<div class="box">
+<h3>Tambah Barang</h3>
+<input id="nama" placeholder="Nama">
+<input id="harga" type="number" placeholder="Harga">
+<input id="stok" type="number" placeholder="Stok">
+<button class="green" onclick="tambah()">Tambah</button>
+</div>
+
+<!-- PRODUK -->
+<div class="box">
+<h3>Produk (Klik)</h3>
+<div id="produk"></div>
+</div>
+
+<!-- KERANJANG -->
+<div class="box">
+<h3>Keranjang</h3>
+<table>
+<thead>
+<tr>
+<th>Barang</th>
+<th>Qty</th>
+<th>Total</th>
+<th>Aksi</th>
+</tr>
+</thead>
+<tbody id="cart"></tbody>
+</table>
+
+<h3>Total: Rp <span id="total">0</span></h3>
+
+<input id="bayar" type="number" placeholder="Bayar">
+<button class="blue" onclick="hitung()">Hitung</button>
+
+<h3>Kembali: Rp <span id="kembali">0</span></h3>
+
+<button class="green" onclick="printStruk()">Cetak Struk</button>
+</div>
+
+<script>
+
+let barang = JSON.parse(localStorage.getItem("barang")) || [];
+let cart = [];
+let total = 0;
+
+function tambah(){
+
+    let n = nama.value.trim();
+    let h = +harga.value;
+    let s = +stok.value;
+
+    if(!n || !h || !s) return;
+
+    barang.push({nama:n,harga:h,stok:s});
+    localStorage.setItem("barang",JSON.stringify(barang));
+
+    renderProduk();
+}
+
+function renderProduk(){
+
+    let box = document.getElementById("produk");
+    box.innerHTML="";
+
+    barang.forEach((b,i)=>{
+        box.innerHTML += `
+        <button class="green" onclick="add(${i})">
+        ${b.nama} | Rp ${b.harga} | Stok ${b.stok}
+        </button>
+        `;
+    });
+}
+
+function add(i){
+
+    let b = barang[i];
+
+    if(b.stok <= 0){
+        alert("Stok habis");
+        return;
+    }
+
+    let item = cart.find(c=>c.nama==b.nama);
+
+    if(item){
+        item.qty++;
+        item.total += b.harga;
+    }else{
+        cart.push({nama:b.nama,qty:1,total:b.harga});
+    }
+
+    b.stok--;
+
+    total += b.harga;
+
+    localStorage.setItem("barang",JSON.stringify(barang));
+
+    renderProduk();
+    renderCart();
+}
+
+function renderCart(){
+
+    let c = document.getElementById("cart");
+    c.innerHTML="";
+
+    cart.forEach((i,idx)=>{
+        c.innerHTML += `
+        <tr>
+        <td>${i.nama}</td>
+        <td>${i.qty}</td>
+        <td>${i.total}</td>
+        <td>
+            <button onclick="minus(${idx})">-</button>
+        </td>
+        </tr>
+        `;
+    });
+
+    document.getElementById("total").innerText = total;
+}
+
+function minus(i){
+
+    let item = cart[i];
+
+    if(item.qty > 1){
+        item.qty--;
+        item.total -= barang.find(b=>b.nama==item.nama).harga;
+    }else{
+        cart.splice(i,1);
+    }
+
+    total = 0;
+
+    cart.forEach(c=>{
+        total += c.total;
+    });
+
+    renderCart();
+}
+
+function hitung(){
+
+    let b = +bayar.value;
+    kembali.innerText = b - total;
+}
+
+function printStruk(){
+    window.print();
+}
+
+renderProduk();
+
+</script>
+
+</body>
+</html>
